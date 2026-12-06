@@ -1,7 +1,10 @@
 
 const mysql = require("mysql2");
 const fs = require("fs");
+const path = require("path");
 require("dotenv").config();
+
+const caPath = path.join(__dirname, "..", "certs", "isrgrootx1.pem");
 
 const db = mysql.createPool({
     host: process.env.DB_HOST,
@@ -11,7 +14,7 @@ const db = mysql.createPool({
     port: Number(process.env.DB_PORT),
 
     ssl: {
-        ca: fs.readFileSync(process.env.DB_CA_PATH),
+        ca: fs.readFileSync(caPath),
         rejectUnauthorized: true
     },
 
