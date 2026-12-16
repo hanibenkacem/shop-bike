@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 
 const css = `
-  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
 
   .pc-link {
     display: block;
@@ -26,7 +26,7 @@ const css = `
 
   .pc-link:hover .pc-card {
     border-color: rgba(245, 66, 10, 0.55);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(245, 66, 10, 0.1) inset;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
     transform: translateY(-5px);
   }
 
@@ -56,31 +56,26 @@ const css = `
     flex-shrink: 0;
   }
 
-  .pc-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.5s ease, filter 0.4s ease;
-    filter: brightness(0.88) saturate(0.9);
-  }
-
-  .pc-link:hover .pc-img {
-    transform: scale(1.07);
-    filter: brightness(1) saturate(1.1);
-  }
-
-  /* dark gradient overlay on image */
-  .pc-img-overlay {
+  /* both layers are absolute, so the photo's own size never stretches the box */
+  .pc-img,
+  .pc-img-bg {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to top,
-      rgba(10, 10, 10, 0.85) 0%,
-      rgba(10, 10, 10, 0.15) 50%,
-      transparent 100%
-    );
-    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* blurred copy fills the empty space around the photo */
+  .pc-img-bg {
+    object-fit: cover;
+    filter: blur(18px) brightness(0.5);
+    transform: scale(1.15);
+  }
+
+  /* the real photo: always shown in full */
+  .pc-img {
+    object-fit: contain;
   }
 
   /* category chip on image */
@@ -91,13 +86,10 @@ const css = `
     z-index: 3;
     background: rgba(245, 66, 10, 0.92);
     color: white;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 900;
-    letter-spacing: 2px;
-    text-transform: uppercase;
     padding: 4px 10px;
     border-radius: 3px;
-    clip-path: polygon(5px 0%, 100% 0%, calc(100% - 5px) 100%, 0% 100%);
   }
 
   /* no image fallback */
@@ -109,11 +101,11 @@ const css = `
     align-items: center;
     justify-content: center;
     gap: 8px;
-    color: #333;
+    color: #777;
   }
 
   .pc-no-img-icon { font-size: 3rem; opacity: 0.4; }
-  .pc-no-img-text { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+  .pc-no-img-text { font-size: 12px; font-weight: 700; }
 
   /* ── BODY ── */
   .pc-body {
@@ -136,7 +128,6 @@ const css = `
     overflow: hidden;
   }
 
-  /* ── SEPARATOR ── */
   .pc-sep {
     height: 1px;
     background: linear-gradient(90deg, #252525, transparent);
@@ -170,10 +161,8 @@ const css = `
     font-weight: 800;
     color: #6b6b6b;
     letter-spacing: 1.5px;
-    text-transform: uppercase;
   }
 
-  /* CTA arrow pill */
   .pc-cta {
     width: 36px;
     height: 36px;
@@ -197,42 +186,36 @@ const css = `
   }
 `;
 
-// inject styles once
-if (typeof document !== "undefined" && !document.getElementById("pc-styles")) {
-  const tag = document.createElement("style");
-  tag.id = "pc-styles";
+// inject styles once, and refresh them when this file changes during development
+if (typeof document !== "undefined") {
+  let tag = document.getElementById("pc-styles");
+  if (!tag) {
+    tag = document.createElement("style");
+    tag.id = "pc-styles";
+    document.head.appendChild(tag);
+  }
   tag.textContent = css;
-  document.head.appendChild(tag);
 }
 
 export default function ProductCard({ product }) {
-  console.log("Product Data:", product); // <--- Check this in the browser console
   const formattedPrice = Number(product.price).toLocaleString("fr-DZ");
-  const mainImageObject = product.images?.[0];
-  const mainImageUrl = mainImageObject?.image_url;
+  const imageUrl = product.images?.[0]?.image_url;
+  const categoryName = product.category_name || product.category?.name;
+
   return (
     <Link to={`/product/${product.id}`} className="pc-link">
       <div className="pc-card">
-
         {/* ── IMAGE ── */}
         <div className="pc-img-wrap">
-          {mainImageUrl ? ( // Use our extracted URL here
+          {imageUrl ? (
             <>
-              <img
-                src={mainImageUrl} // Changed from product.images[0]
-                alt={product.title}
-                className="pc-img"
-                loading="lazy"
-              />
-              {(product.category_name || product.category?.name) && (
-                <span className="pc-chip">
-                  {product.category_name || product.category.name}
-                </span>
-              )}
+              <img src={imageUrl} alt="" aria-hidden="true" className="pc-img-bg" loading="lazy" />
+              <img src={imageUrl} alt={product.title} className="pc-img" loading="lazy" />
+              {categoryName && <span className="pc-chip">{categoryName}</span>}
             </>
           ) : (
             <div className="pc-no-img">
-              <span className="pc-no-img-icon">🏍️</span>
+              <span className="pc-no-img-icon">🚲</span>
               <span className="pc-no-img-text">لا توجد صورة</span>
             </div>
           )}
@@ -250,7 +233,6 @@ export default function ProductCard({ product }) {
             <div className="pc-cta">↗</div>
           </div>
         </div>
-
       </div>
     </Link>
   );

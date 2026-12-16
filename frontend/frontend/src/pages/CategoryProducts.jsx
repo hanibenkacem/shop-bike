@@ -64,7 +64,7 @@ const css = `
   .cp-search-input {
     width: 100%;
     border: 1px solid #ddd;
-    padding: 8px 40px 8px 16px;
+    padding: 8px 16px 8px 40px;
     border-radius: 6px;
     font-family: 'Cairo', sans-serif;
     font-size: 0.95rem;
@@ -83,26 +83,25 @@ const css = `
     outline: none;
   }
 
-  .cp-search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #aaa;
-    pointer-events: none;
-    font-size: 1rem;
-  }
-
+  .cp-search-icon,
   .cp-search-clear {
     position: absolute;
     left: 12px;
     top: 50%;
     transform: translateY(-50%);
+    font-size: 1rem;
+  }
+
+  .cp-search-icon {
+    color: #aaa;
+    pointer-events: none;
+  }
+
+  .cp-search-clear {
     background: none;
     border: none;
     color: #999;
     cursor: pointer;
-    font-size: 1rem;
     line-height: 1;
     padding: 0;
     transition: color 0.2s;
@@ -136,25 +135,11 @@ const css = `
     gap: 20px;
   }
 
-  /* simple product card wrapper */
-  .cp-card {
-    background: white;
-    border: 1px solid #eee;
-    border-radius: 8px;
-    overflow: hidden;
-    transition: box-shadow 0.2s, transform 0.2s;
-  }
-
-  .cp-card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    transform: translateY(-3px);
-  }
-
   /* skeleton loading */
   .cp-skeleton {
     background: #ececec;
-    border-radius: 8px;
-    height: 280px;
+    border-radius: 10px;
+    height: 360px;
     animation: pulse 1.8s infinite;
   }
 
@@ -189,6 +174,9 @@ const css = `
     padding: 10px 24px;
     background: #222;
     color: white;
+    border: none;
+    font-family: 'Cairo', sans-serif;
+    cursor: pointer;
     text-decoration: none;
     border-radius: 6px;
     font-weight: 600;
@@ -209,20 +197,27 @@ export default function CategoryProducts() {
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetchProducts(categoryId);
-  }, [categoryId]);
+    // ignore a late response if the user already switched category
+    let ignore = false;
 
-  const fetchProducts = async (categoryId) => {
-    setLoading(true);
-    try {
-      const res = await API.get(`/products/category/${categoryId}`);
-      setProducts(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const res = await API.get(`/products/category/${categoryId}`);
+        if (!ignore) setProducts(res.data);
+      } catch (err) {
+        console.error(err);
+        if (!ignore) setProducts([]);
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    };
+
+    fetchProducts();
+    return () => {
+      ignore = true;
+    };
+  }, [categoryId]);
 
   const getFilteredAndSorted = () => {
     let arr = [...products];
@@ -291,7 +286,7 @@ export default function CategoryProducts() {
                 onChange={(e) => setSort(e.target.value)}
               >
                 <option value="default">الترتيب الافتراضي</option>
-                <option value="price-asc" >الأقل سعراً</option>
+                <option value="price-asc">الأقل سعراً</option>
                 <option value="price-desc">الأعلى سعراً</option>
               </select>
             </div>
@@ -324,9 +319,7 @@ export default function CategoryProducts() {
                 </div>
               ) : (
                 filtered.map((product) => (
-                  <div key={product.id} className="cp-card">
-                    <ProductCard product={product} />
-                  </div>
+                  <ProductCard key={product.id} product={product} />
                 ))
               )}
             </div>
