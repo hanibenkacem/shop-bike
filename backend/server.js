@@ -30,7 +30,7 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json());
+app.use(express.json());  
 app.use(express.urlencoded({ extended: true }));
 
 // routes
@@ -39,6 +39,10 @@ app.use("/api/products", require("./routes/Products.route"));
 app.use("/api/auth",require("./routes/AuthRoutes.route"))
 // uploads access
 app.use("/uploads", express.static("uploads"));
+app.use((err, req, res, next) => {
+  console.error("❌ Request error:", err);
+  res.status(500).json({ message: err.message || "Upload failed" });
+});
 
 const PORT = process.env.PORT || 5000;
 

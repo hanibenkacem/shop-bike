@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import API from "../../api/axios";
+import { showError, showSuccess } from "../../utils/dialog";
 
 /* ── STYLES ── */
 const css = `
@@ -312,15 +313,19 @@ export default function EditProductModal({ open, onClose, product, onSuccess }) 
     setClearExistingVideo(false);
     setNewVideoFile(null);
     setNewVideoPreview("");
-  }, [product]);
+  }, [product, open]); // reopening discards unsaved changes
 
-  useEffect(() => { fetchCategories(); }, []);
+  // reload on every opening, so new categories appear
+  useEffect(() => { if (open) fetchCategories(); }, [open]);
 
   const fetchCategories = async () => {
     try {
       const res = await API.get("/categories");
       setCategories(res.data);
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      showError(err, "تعذر تحميل الفئات");
+    }
   };
 
   /* ── Field change ── */
@@ -406,12 +411,13 @@ export default function EditProductModal({ open, onClose, product, onSuccess }) 
         await API.delete(`/products/${product.id}/video`, { headers });
       }
 
-      alert("تم تعديل المنتج بنجاح");
       onSuccess();
       onClose();
+      showSuccess("تم تعديل المنتج بنجاح");
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || "حدث خطأ أثناء الحذف");
+      showError(err, "تعذر حفظ كل التعديلات");
+      onSuccess(); // some steps may already be saved, so refresh the list
     } finally {
       setLoading(false);
     }

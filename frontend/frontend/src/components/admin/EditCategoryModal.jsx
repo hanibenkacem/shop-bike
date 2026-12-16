@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import API from "../../api/axios";
+import { showError, showSuccess } from "../../utils/dialog";
 
 const css = `
   @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
@@ -167,7 +168,7 @@ export default function EditCategoryModal({
       setPreview(category.image || "");
       setError("");
     }
-  }, [category]);
+  }, [category, open]); // reopening discards unsaved changes
 
   if (!open) return null;
 
@@ -198,11 +199,10 @@ export default function EditCategoryModal({
 
       onSuccess();
       onClose();
+      showSuccess("تم تعديل الفئة بنجاح");
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "حدث خطأ أثناء التعديل"
-      );
+      console.error(err);
+      showError(err, "تعذر تعديل الفئة");
     } finally {
       setLoading(false);
     }

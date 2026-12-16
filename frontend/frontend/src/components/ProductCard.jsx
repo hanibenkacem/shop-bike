@@ -188,7 +188,11 @@ if (typeof document !== "undefined") {
 
 export default function ProductCard({ product }) {
   const formattedPrice = Number(product.price).toLocaleString("fr-DZ");
-  const imageUrl = product.images?.[0]?.image_url;
+  // ask Cloudinary for a small, compressed copy (the original stays unchanged)
+  const imageUrl = product.images?.[0]?.image_url?.replace(
+    "/upload/",
+    "/upload/f_auto,q_auto,c_limit,w_600/"
+  );
   const categoryName = product.category_name || product.category?.name;
 
   return (

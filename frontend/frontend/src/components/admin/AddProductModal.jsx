@@ -1,27 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import API from "../../api/axios";
+import { showError, showSuccess } from "../../utils/dialog";
 
-export default function AddProductModal({ open, onClose, onSuccess }) {
+const emptyForm = {
+  category_id: "",
+  title: "",
+  description: "",
+  price: "",
+  stock: "",
+  brand: "",
+  size: "",
+  color: "",
+};
+
+export default function AddProductModal({ open, onClose, onSuccess, defaultCategoryId }) {
   const [categories, setCategories] = useState([]);
-  const [form, setForm] = useState({
-    category_id: "",
-    title: "",
-    description: "",
-    price: "",
-    stock: "",
-    brand: "",
-    size: "",
-    color: "",
-  });
+  const [form, setForm] = useState(emptyForm);
 
   const [images, setImages] = useState([]);
   // 1. New state to track the main image index
   const [mainImageIndex, setMainImageIndex] = useState(0); 
   const [loading, setLoading] = useState(false);
-const [video, setVideo] = useState(null);
+  const [video, setVideo] = useState(null);
+
+  // create preview links only when the files change, not on every keystroke
+  const imagePreviews = useMemo(() => images.map((file) => URL.createObjectURL(file)), [images]);
+  const videoPreview = useMemo(() => (video ? URL.createObjectURL(video) : ""), [video]);
+  useEffect(() => () => imagePreviews.forEach((url) => URL.revokeObjectURL(url)), [imagePreviews]);
+  useEffect(() => () => { if (videoPreview) URL.revokeObjectURL(videoPreview); }, [videoPreview]);
+
   useEffect(() => {
     if (open) {
       fetchCategories();
+      // preselect the category you are browsing
+      setForm((prev) => ({ ...prev, category_id: defaultCategoryId || prev.category_id }));
     }
   }, [open]);
 
@@ -31,7 +43,17 @@ const [video, setVideo] = useState(null);
       setCategories(res.data);
     } catch (error) {
       console.error(error);
+      showError(error, "تعذر تحميل الفئات");
     }
+  };
+
+  // closing clears the form for the next product
+  const close = () => {
+    setForm(emptyForm);
+    setImages([]);
+    setVideo(null);
+    setMainImageIndex(0);
+    onClose();
   };
 
   const handleChange = (e) => {
@@ -70,12 +92,12 @@ const [video, setVideo] = useState(null);
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      alert("تم إضافة المنتج بنجاح");
       onSuccess();
-      onClose();
+      close();
+      showSuccess("تم إضافة المنتج بنجاح");
     } catch (error) {
       console.error(error);
-      alert("حدث خطأ");
+      showError(error, "تعذر إضافة المنتج");
     } finally {
       setLoading(false);
     }
@@ -88,11 +110,10 @@ const [video, setVideo] = useState(null);
       <div style={modalStyle}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "20px" }}>
           <h2>إضافة منتج</h2>
-          <button onClick={onClose} style={closeBtn}>X</button>
+          <button type="button" onClick={close} style={closeBtn}>X</button>
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* ... [Rest of your inputs (Category, Title, Price, etc.) remain exactly the same] ... */}
           <select name="category_id" value={form.category_id} onChange={handleChange} required style={inputStyle}>
             <option value="">اختر الفئة</option>
             {categories.map(category => (
@@ -116,7 +137,7 @@ const [video, setVideo] = useState(null);
 <input type="text" name="color" placeholder="اللون" value={form.color} onChange={handleChange} style={inputStyle} />
           <input type="text" name="brand" placeholder="العلامة التجارية" value={form.brand} onChange={handleChange} style={inputStyle} />
           <label style={{ display: "block", marginBottom: "10px", fontWeight: "bold" }}>صور المنتج (اختر الصورة الرئيسية):</label>
-          <input type="file" multiple onChange={handleImages} style={{ marginBottom: "20px" }} />
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handleImages} style={{ marginBottom: "20px" }} />
 <label style={{ display: "block", fontWeight: "bold", marginTop: "10px" }}>
   فيديو المنتج (اختياري):
 </label>
@@ -138,7 +159,7 @@ const [video, setVideo] = useState(null);
     }}
   >
     <video
-      src={URL.createObjectURL(video)}
+      src={videoPreview}
       controls
       muted
       style={{
@@ -171,7 +192,7 @@ const [video, setVideo] = useState(null);
                 }}
               >
                 <img 
-                  src={URL.createObjectURL(file)} 
+                  src={imagePreviews[index]} 
                   alt="preview" 
                   style={{ width: "100%", height: "80px", objectFit: "cover" }} 
                 />
@@ -201,9 +222,6 @@ const [video, setVideo] = useState(null);
   );
 }
 
-// ... [Keep your existing styles at the bottom]
- 
-
 const overlayStyle = {
   position: "fixed",
   top: 0,
@@ -224,7 +242,9 @@ const modalStyle = {
   width: "90%",
   maxWidth: "700px",
   maxHeight: "90vh",
-  overflowY: "auto"
+  overflowY: "auto",
+  boxSizing: "border-box",
+  direction: "rtl"
 };
 
 const inputStyle = {
@@ -232,7 +252,8 @@ const inputStyle = {
   padding: "14px",
   marginBottom: "15px",
   borderRadius: "8px",
-  border: "1px solid #ccc"
+  border: "1px solid #ccc",
+  boxSizing: "border-box"
 };
 
 const submitBtn = {

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import API from "../../api/axios";
+import { showError } from "../../utils/dialog";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -29,7 +30,8 @@ export default function Login() {
       navigate("/admin/dashboard");
     } catch (error) {
       console.error(error);
-      alert(error.response?.data?.message || "Login failed");
+      const wrongLogin = [400, 401, 404].includes(error.response?.status);
+      showError(wrongLogin ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : error);
     } finally {
       setLoading(false);
     }
@@ -38,20 +40,45 @@ export default function Login() {
   return (
     <div
       style={{
+        position: "relative",
         minHeight: "100vh",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        background: "#f5f5f5"
+        background: "#f5f5f5",
+        padding: "80px 16px 20px",
+        boxSizing: "border-box"
       }}
     >
+      {/* BACK TO HOME */}
+      <Link
+        to="/"
+        dir="rtl"
+        style={{
+          position: "absolute",
+          top: "20px",
+          right: "20px",
+          padding: "10px 18px",
+          borderRadius: "8px",
+          border: "1px solid #ddd",
+          background: "white",
+          color: "#111",
+          textDecoration: "none",
+          fontWeight: 600
+        }}
+      >
+        → العودة للرئيسية
+      </Link>
+
       <form
         onSubmit={handleSubmit}
         style={{
           background: "white",
           padding: "40px",
           borderRadius: "12px",
-          width: "400px",
+          width: "100%",
+          maxWidth: "400px",
+          boxSizing: "border-box",
           boxShadow: "0 2px 10px rgba(0,0,0,0.1)"
         }}
       >
@@ -96,11 +123,12 @@ export default function Login() {
               textAlign: "right" // Keeps Arabic typing natural
             }}
           />
-          
+
           {/* EYE SYMBOL BUTTON */}
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
             style={{
               position: "absolute",
               left: "12px",

@@ -1,6 +1,3 @@
-
-
-// CREATE PRODUCT
 const db = require("../db/db");
 const cloudinary = require("../config/cloudinary");
 
@@ -23,7 +20,6 @@ exports.createProduct = async (req, res) => {
 
     const generatedSlug = title.toLowerCase().replace(/ /g, '-') + '-' + Date.now();
 const videoUrl = req.files?.video?.[0]?.path || null;
-console.log(req.files);
     // insert product
     const [result] = await db.query(
       `
@@ -69,67 +65,74 @@ if (images.length > 0) {
     });
   }
 };
+/* ── CACHE: repeat visits are answered from memory, with no database query ── */
+const cache = new Map();
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+const clearCache = () => cache.clear();
+
+const cached = (key, load) => {
+  const hit = cache.get(key);
+  if (hit && hit.expires > Date.now()) return hit.data;
+
+  // store the promise, so simultaneous visitors share the same query
+  const data = load();
+  cache.set(key, { data, expires: Date.now() + CACHE_TTL });
+
+  // don't keep errors or empty results
+  const forget = () => {
+    if (cache.get(key)?.data === data) cache.delete(key);
+  };
+  data.then((rows) => rows.length || forget(), forget);
+
+  return data;
+};
+
+/* ── ONE query returns the products, their category and all their images ── */
+const findProducts = async (where = "", params = []) => {
+  const [rows] = await db.query(
+    `SELECT p.*, c.name AS category_name,
+            i.id AS image_id, i.image_url, i.is_main
+     FROM products p
+     JOIN categories c ON c.id = p.category_id
+     LEFT JOIN product_images i ON i.product_id = p.id
+     ${where}
+     ORDER BY p.id DESC, i.is_main DESC, i.id ASC`,
+    params
+  );
+
+  // one row per image -> one object per product
+  const products = new Map();
+  for (const { image_id, image_url, is_main, ...product } of rows) {
+    if (!products.has(product.id)) {
+      products.set(product.id, { ...product, images: [] });
+    }
+    if (image_id) {
+      products.get(product.id).images.push({ id: image_id, image_url, is_main });
+    }
+  }
+  return [...products.values()];
+};
+
 // GET ALL PRODUCTS
 exports.getProducts = async (req, res) => {
   try {
-    const [products] = await db.query(`
-      SELECT 
-        p.*, 
-        c.name AS category_name 
-      FROM products p
-      JOIN categories c ON p.category_id = c.id
-      ORDER BY p.id DESC
-    `);
-
-    for (const product of products) {
-      const [images] = await db.query(
-        `SELECT id, image_url, is_main
-         FROM product_images
-         WHERE product_id = ?
-         ORDER BY is_main DESC`,
-        [product.id]
-      );
-
-      // We keep the objects so React can see the is_main property if needed
-      product.images = images; 
-    }
-
-    res.json(products);
+    res.json(await cached("all", () => findProducts()));
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: error.message });
   }
 };
+
 // GET PRODUCTS BY CATEGORY
 exports.getProductsByCategory = async (req, res) => {
   try {
     const { categoryId } = req.params;
-
-    const [products] = await db.query(
-      `
-      SELECT * 
-      FROM products 
-      WHERE category_id = ? 
-      ORDER BY id DESC
-      `,
-      [categoryId]
+    res.json(
+      await cached(`category:${categoryId}`, () =>
+        findProducts("WHERE p.category_id = ?", [categoryId])
+      )
     );
-
-    for (const product of products) {
-      const [images] = await db.query(
-        `
-        SELECT image_url, is_main
-        FROM product_images
-        WHERE product_id = ?
-        ORDER BY is_main DESC -- Main image first
-        `,
-        [product.id]
-      );
-
-      product.images = images;
-    }
-
-    res.json(products);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: error.message });
@@ -138,55 +141,21 @@ exports.getProductsByCategory = async (req, res) => {
 
 // GET SINGLE PRODUCT
 exports.getSingleProduct = async (req, res) => {
-    try {
-  
-      const { id } = req.params;
-  
-      const [products] = await db.query(
-        `
-        SELECT
-          p.*,
-          c.name AS category_name
-        FROM products p
-        JOIN categories c
-        ON p.category_id = c.id
-        WHERE p.id = ?
-        `,
-        [id]
-      );
-  
-      if (products.length === 0) {
-        return res.status(404).json({
-          message: "Product not found"
-        });
-      }
-  
-      const product = products[0];
-  
-      // get images
-      const [images] = await db.query(
-        `SELECT id, image_url, is_main
-         FROM product_images
-         WHERE product_id = ?
-         ORDER BY is_main DESC`,
-        [id]
-      );
-      
-      product.images = images;
-  
-  
-      res.json(product);
-  
-    } catch (error) {
-  
-      console.error(error);
-  
-      res.status(500).json({
-        message: error.message
-      });
-  
+  try {
+    const { id } = req.params;
+    const [product] = await cached(`product:${id}`, () =>
+      findProducts("WHERE p.id = ?", [id])
+    );
+
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
     }
-  };
+    res.json(product);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: error.message });
+  }
+};
 
 // UPDATE PRODUCT
 exports.updateProduct = async (req, res) => {
@@ -434,3 +403,26 @@ exports.deleteProductVideo = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// any change to the products empties the cache
+for (const name of [
+  "createProduct",
+  "updateProduct",
+  "deleteProduct",
+  "addProductImages",
+  "deleteProductImage",
+  "addProductVideo",
+  "deleteProductVideo",
+]) {
+  const handler = exports[name];
+  exports[name] = async (req, res) => {
+    try {
+      await handler(req, res);
+    } finally {
+      clearCache();
+    }
+  };
+}
+
+// call this from your category controller after editing or deleting a category
+exports.clearCache = clearCache;
