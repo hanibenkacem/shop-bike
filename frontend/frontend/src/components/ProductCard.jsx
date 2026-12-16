@@ -52,30 +52,19 @@ const css = `
     position: relative;
     overflow: hidden;
     background: #0d0d0d;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 4; /* tall box, because the photos are tall */
     flex-shrink: 0;
   }
 
-  /* both layers are absolute, so the photo's own size never stretches the box */
-  .pc-img,
-  .pc-img-bg {
+  /* fills the whole box, centered */
+  .pc-img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     display: block;
-  }
-
-  /* blurred copy fills the empty space around the photo */
-  .pc-img-bg {
     object-fit: cover;
-    filter: blur(18px) brightness(0.5);
-    transform: scale(1.15);
-  }
-
-  /* the real photo: always shown in full */
-  .pc-img {
-    object-fit: contain;
+    object-position: center 35%; /* lower % shows more of the top, higher % more of the bottom */
   }
 
   /* category chip on image */
@@ -209,7 +198,6 @@ export default function ProductCard({ product }) {
         <div className="pc-img-wrap">
           {imageUrl ? (
             <>
-              <img src={imageUrl} alt="" aria-hidden="true" className="pc-img-bg" loading="lazy" />
               <img src={imageUrl} alt={product.title} className="pc-img" loading="lazy" />
               {categoryName && <span className="pc-chip">{categoryName}</span>}
             </>
