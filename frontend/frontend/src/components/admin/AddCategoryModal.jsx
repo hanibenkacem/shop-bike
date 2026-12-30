@@ -1,5 +1,5 @@
+
 import { useState } from "react";
-import { generateSlug } from "../../utils/slugify";
 import { showError, showSuccess } from "../../utils/dialog";
 import API from "../../api/axios";
 
@@ -8,7 +8,7 @@ export default function AddCategoryModal({ open, onClose, onSuccess }) {
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // closing also forgets the previous input
+  // Closing also resets previous input
   const close = () => {
     setName("");
     setImage(null);
@@ -23,20 +23,24 @@ export default function AddCategoryModal({ open, onClose, onSuccess }) {
 
       const token = localStorage.getItem("token");
       const formData = new FormData();
-      formData.append("name", name);
-      formData.append("slug", generateSlug(name));
+
+      formData.append("name", name.trim());
       formData.append("image", image);
 
       await API.post("/categories", formData, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
       });
 
       onSuccess();
       close();
       showSuccess("تم إضافة الفئة");
+
     } catch (error) {
       console.error(error);
       showError(error, "تعذر إضافة الفئة");
+
     } finally {
       setLoading(false);
     }
