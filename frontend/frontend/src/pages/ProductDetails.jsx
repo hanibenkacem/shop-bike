@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import API from "../api/axios";
 import MainLayout from "../layouts/MainLayout";
 
@@ -19,6 +19,8 @@ const SHOPS = [
 
 /* Change if your product route is different */
 const productRoute = (id) => `/product/${id}`;
+/* Must match the CategoryProducts route in your router */
+const categoryRoute = (id) => `/category/${id}`;
 
 const TRUST = [
   { icon: "🚚", title: "توصيل لكل الولايات", text: "شحن سريع وآمن إلى باب بيتك" },
@@ -73,13 +75,15 @@ const css = `
     font-size: .9rem; color: var(--pd-muted); margin-bottom: 1.2rem;
   }
   .pd-crumbs a { color: var(--pd-muted); text-decoration: none; font-weight: 600; transition: color .2s; }
-  .pd-crumbs a:hover { color: var(--pd-orange); }
+  .pd-crumbs button { background: none; border: none; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+  .pd-crumbs a:hover, .pd-crumbs button:hover { color: var(--pd-orange); }
   .pd-crumbs b { color: var(--pd-text); font-weight: 700; }
 
   /* ───────── hero card ───────── */
   .pd-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
+    align-items: start;
     gap: 2.2rem;
     background: var(--pd-card);
     border-radius: var(--pd-radius);
@@ -115,13 +119,13 @@ const css = `
   .pd-stage {
     position: relative; border-radius: 18px; overflow: hidden;
     background: #fafafa; border: 1px solid var(--pd-border);
-    aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center;
+    aspect-ratio: var(--ratio, 3 / 4); display: flex; align-items: center; justify-content: center;
   }
-  .pd-main-img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; user-select: none; }
+  .pd-main-img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; user-select: none; }
   .pd-main-video { width: 100%; height: 100%; background: #000; display: block; }
   .pd-lens {
     position: absolute; width: 160px; height: 160px; border-radius: 50%;
-    border: 3px solid var(--pd-orange); background-repeat: no-repeat;
+    border: 3px solid var(--pd-orange); background-color: #fff; background-repeat: no-repeat;
     box-shadow: 0 6px 20px rgba(0,0,0,.3); pointer-events: none; z-index: 5;
   }
   .pd-arrow {
@@ -269,7 +273,7 @@ const css = `
     border-radius: 18px; overflow: hidden; border: 1px solid var(--pd-border); background: #fff; transition: .25s;
   }
   .pd-rel-card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0,0,0,.1); border-color: var(--pd-orange); }
-  .pd-rel-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; background: #f1f1f3; }
+  .pd-rel-img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #f1f1f3; }
   .pd-rel-body { padding: 12px 14px 16px; }
   .pd-rel-title { font-weight: 800; font-size: .98rem; line-height: 1.5; margin: 0 0 6px;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -365,6 +369,71 @@ const css = `
     .pd-desc-list { grid-template-columns: 1fr; }
     .pd-sbtn { padding: 10px 14px; font-size: .85rem; }
   }
+
+  /* ───────── phones ───────── */
+  @media (hover: none) {
+    .pd-lens { display: none !important; }
+    .pd-trust-card:hover, .pd-rel-card:hover, .pd-shop:hover, .pd-cta:hover, .pd-sbtn:hover { transform: none; }
+  }
+  @media (max-width: 600px) {
+    .pd-wrap { padding: .6rem .6rem calc(92px + env(safe-area-inset-bottom)); }
+    .pd-crumbs { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; font-size: .8rem; margin-bottom: .6rem; }
+    .pd-crumbs b { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+    .pd-hero { padding: 0; gap: 0; border-radius: 18px; overflow: hidden; margin-bottom: .8rem; }
+    .pd-gallery { gap: 8px; }
+    .pd-stage { border: none; border-radius: 0; touch-action: pan-y pinch-zoom; }
+    .pd-thumbs-col { padding: 2px 12px; gap: 8px; scrollbar-width: none; }
+    .pd-thumb, .pd-vthumb { width: 58px; height: 58px; border-radius: 10px; }
+    .pd-arrow { display: none; }
+
+    .pd-info { padding: 14px; gap: .75rem; }
+    .pd-title { font-size: 1.35rem; }
+    .pd-badge { font-size: .72rem; padding: 3px 11px; }
+    .pd-price-box { padding: .7rem .9rem; }
+    .pd-price { font-size: 1.8rem; }
+    .pd-chips { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
+    .pd-chip { flex-direction: column; gap: 2px; padding: 8px 4px; text-align: center; }
+    .pd-chip-icon { font-size: 1.1rem; }
+    .pd-chip-value { font-size: .88rem; overflow-wrap: anywhere; }
+    .pd-cta-row { flex-wrap: nowrap; }
+    .pd-cta { flex: 1; padding: 14px 10px; font-size: 1rem; }
+    .pd-ghost { padding: 14px; }
+    .pd-mini-trust { gap: 8px 4px; }
+    .pd-mini-trust div { font-size: .76rem; }
+
+    .pd-section, .pd-social { padding: 1.1rem .9rem; border-radius: 18px; margin-bottom: .8rem; }
+    .pd-section-title { font-size: 1.15rem; margin-bottom: .9rem; }
+    .pd-tab { flex: 1; padding: 10px; }
+    .pd-desc-item { font-size: .9rem; padding: 10px 12px; }
+    .pd-table th, .pd-table td { padding: 11px 10px; font-size: .9rem; }
+
+    .pd-trust-grid, .pd-steps { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pd-trust-card { padding: .9rem .5rem; }
+    .pd-trust-icon { width: 46px; height: 46px; font-size: 1.35rem; margin-bottom: 8px; }
+    .pd-trust-card h4, .pd-step h4 { font-size: .86rem; }
+    .pd-trust-card p, .pd-step p { font-size: .76rem; }
+    .pd-step { padding: .9rem .8rem; }
+    .pd-step-n { width: 30px; height: 30px; border-radius: 9px; margin-bottom: 8px; }
+
+    /* related products: swipeable row */
+    .pd-related { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px; scrollbar-width: none; }
+    .pd-rel-card { flex: 0 0 44%; scroll-snap-align: start; }
+    .pd-rel-title { font-size: .85rem; }
+
+    .pd-shops-grid { grid-template-columns: 1fr; gap: 8px; }
+    .pd-shop { padding: 12px; gap: 12px; }
+    .pd-shop-icon { width: 46px; height: 46px; font-size: 1.3rem; }
+
+    .pd-social-links { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
+    .pd-sbtn { justify-content: center; }
+
+    .pd-sticky { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+    .pd-toast { white-space: nowrap; }
+    .pd-lightbox { padding: 0; }
+    .pd-lightbox img { max-width: 100vw; border-radius: 0; }
+    .pd-lb-prev, .pd-lb-next { top: auto; bottom: calc(24px + env(safe-area-inset-bottom)); }
+  }
 `;
 
 /* ═══════════════════════════════════════════════
@@ -397,6 +466,7 @@ const fmtPrice = (p) => {
 ═══════════════════════════════════════════════ */
 export default function ProductDetails() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [idx, setIdx] = useState(0);
@@ -404,9 +474,11 @@ export default function ProductDetails() {
   const [lightbox, setLightbox] = useState(false);
   const [zoomVisible, setZoomVisible] = useState(false);
   const [toast, setToast] = useState("");
+  const [ratios, setRatios] = useState({}); // photo url -> width / height
 
   const imgRef = useRef(null);
   const lensRef = useRef(null);
+  const touchStart = useRef(null);
 
   /* fetch product */
   useEffect(() => {
@@ -455,13 +527,34 @@ export default function ProductDetails() {
     [media.length]
   );
 
+  /* the lightbox moves through photos only (images come first in media) */
+  const goImage = useCallback(
+    (dir) => setIdx((i) => (imageOnly.length ? (i + dir + imageOnly.length) % imageOnly.length : 0)),
+    [imageOnly.length]
+  );
+
+  /* swipe on touch screens (RTL: swipe right = next) */
+  const onTouchStart = (e) => {
+    const t = e.touches[0];
+    touchStart.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const swipeEnd = (e, move) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || media.length < 2) return;
+    if ((window.visualViewport?.scale || 1) > 1.05) return; // user is pinch-zoomed
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) move(dx > 0 ? 1 : -1);
+  };
+
   /* keyboard for lightbox */
   useEffect(() => {
     if (!lightbox) return;
     const onKey = (e) => {
       if (e.key === "Escape") setLightbox(false);
-      if (e.key === "ArrowLeft") go(1);
-      if (e.key === "ArrowRight") go(-1);
+      if (e.key === "ArrowLeft") goImage(1);
+      if (e.key === "ArrowRight") goImage(-1);
     };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
@@ -469,7 +562,7 @@ export default function ProductDetails() {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
-  }, [lightbox, go]);
+  }, [lightbox, goImage]);
 
   /* zoom lens */
   const handleMouseMove = (e) => {
@@ -479,15 +572,24 @@ export default function ProductDetails() {
     const rect = img.getBoundingClientRect();
     const half = lens.offsetWidth / 2;
 
-    let x = Math.min(Math.max(e.clientX - rect.left, half), rect.width - half);
-    let y = Math.min(Math.max(e.clientY - rect.top, half), rect.height - half);
+    /* object-fit: cover crops the photo, so work out its real size and offset */
+    if (!img.naturalWidth) return;
+    const scale = Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    const offX = (rect.width - w) / 2;
+    const offY = (rect.height - h) / 2;
+
+    const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+    const x = clamp(e.clientX - rect.left, 0, rect.width);
+    const y = clamp(e.clientY - rect.top, 0, rect.height);
 
     const zoom = 2.5;
     lens.style.left = `${x - half}px`;
     lens.style.top = `${y - half}px`;
-    lens.style.backgroundImage = `url(${current.url})`;
-    lens.style.backgroundSize = `${rect.width * zoom}px ${rect.height * zoom}px`;
-    lens.style.backgroundPosition = `${-(x * zoom - half)}px ${-(y * zoom - half)}px`;
+    lens.style.backgroundImage = `url("${current.url}")`;
+    lens.style.backgroundSize = `${w * zoom}px ${h * zoom}px`;
+    lens.style.backgroundPosition = `${half - (x - offX) * zoom}px ${half - (y - offY) * zoom}px`;
   };
 
   const showToast = (msg) => {
@@ -518,7 +620,7 @@ export default function ProductDetails() {
         <div className="pd-wrap">
           <div className="pd-container">
             <div className="pd-hero">
-              <div className="pd-skel" style={{ aspectRatio: "1/1" }} />
+              <div className="pd-skel" style={{ aspectRatio: "3/4" }} />
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 <div className="pd-skel" style={{ height: 28, width: "30%" }} />
                 <div className="pd-skel" style={{ height: 44, width: "85%" }} />
@@ -532,6 +634,10 @@ export default function ProductDetails() {
       </MainLayout>
     );
   }
+
+  const categoryId = product.category_id ?? product.category?.id;
+  const categoryName = product.category?.name || product.category_name || product.brand || "رجوع";
+  const goBack = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"));
 
   const descLines = parseDescription(product.description);
   const waLink = product.whatsapp_number
@@ -564,7 +670,12 @@ export default function ProductDetails() {
           <nav className="pd-crumbs">
             <Link to="/">الرئيسية</Link>
             <span>›</span>
-            {product.brand && (<><span>{product.brand}</span><span>›</span></>)}
+            {categoryId != null ? (
+              <Link to={categoryRoute(categoryId)}>{categoryName}</Link>
+            ) : (
+              <button type="button" onClick={goBack}>{categoryName}</button>
+            )}
+            <span>›</span>
             <b>{product.title}</b>
           </nav>
 
@@ -588,6 +699,9 @@ export default function ProductDetails() {
               <div className="pd-stage-wrap">
                 <div
                   className="pd-stage"
+                  style={{ "--ratio": ratios[current?.url] }}
+                  onTouchStart={onTouchStart}
+                  onTouchEnd={(e) => current?.type === "image" && swipeEnd(e, go)}
                   onMouseMove={handleMouseMove}
                   onMouseEnter={() => setZoomVisible(true)}
                   onMouseLeave={() => setZoomVisible(false)}
@@ -596,6 +710,12 @@ export default function ProductDetails() {
                     <>
                       <img
                         ref={imgRef}
+                        onLoad={(e) => {
+                          const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                          // wide photos show whole; very tall ones are trimmed to 3:4
+                          const r = Math.min(Math.max(w / h, 3 / 4), 16 / 9);
+                          setRatios((old) => ({ ...old, [current.url]: r }));
+                        }}
                         src={current.url}
                         alt={product.title}
                         className="pd-main-img"
@@ -606,7 +726,7 @@ export default function ProductDetails() {
                       <span className="pd-hint">🔍 اضغط للتكبير</span>
                     </>
                   )}
-                  {current?.type === "video" && <video src={current.url} controls className="pd-main-video" />}
+                  {current?.type === "video" && <video src={current.url} controls playsInline className="pd-main-video" />}
                   {!current && <span style={{ color: "#aaa" }}>لا توجد صورة</span>}
 
                   {media.length > 1 && (
@@ -791,12 +911,17 @@ export default function ProductDetails() {
 
       {/* lightbox */}
       {lightbox && current?.type === "image" && (
-        <div className="pd-lightbox" onClick={() => setLightbox(false)}>
+        <div
+          className="pd-lightbox"
+          onClick={() => setLightbox(false)}
+          onTouchStart={onTouchStart}
+          onTouchEnd={(e) => swipeEnd(e, goImage)}
+        >
           <button className="pd-lb-btn pd-lb-close" onClick={() => setLightbox(false)}>✕</button>
           {imageOnly.length > 1 && (
             <>
-              <button className="pd-lb-btn pd-lb-prev" onClick={(e) => { e.stopPropagation(); go(-1); }}>›</button>
-              <button className="pd-lb-btn pd-lb-next" onClick={(e) => { e.stopPropagation(); go(1); }}>‹</button>
+              <button className="pd-lb-btn pd-lb-prev" onClick={(e) => { e.stopPropagation(); goImage(-1); }}>›</button>
+              <button className="pd-lb-btn pd-lb-next" onClick={(e) => { e.stopPropagation(); goImage(1); }}>‹</button>
             </>
           )}
           <img src={current.url} alt={product.title} onClick={(e) => e.stopPropagation()} />
