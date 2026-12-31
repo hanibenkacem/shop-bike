@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { showError, showSuccess } from "../../utils/dialog";
 import API from "../../api/axios";
@@ -77,7 +76,7 @@ export default function AddCategoryModal({ open, onClose, onSuccess }) {
           />
 
           <button type="submit" disabled={loading} style={submitBtn}>
-            {loading ? "جاري الإضافة..." : "إضافة الفئة"}
+            إضافة الفئة
           </button>
         </form>
       </div>

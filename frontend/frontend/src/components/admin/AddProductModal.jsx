@@ -214,7 +214,7 @@ export default function AddProductModal({ open, onClose, onSuccess, defaultCateg
           </div>
 
           <button type="submit" disabled={loading} style={submitBtn}>
-            {loading ? "جاري الإضافة..." : "إضافة المنتج"}
+            إضافة المنتج
           </button>
         </form>
       </div>

@@ -417,7 +417,7 @@ export default function Dashboard() {
         />
         {selectedIds.length > 0 && (
           <button className="adm-btn adm-btn-danger" onClick={deleteSelected} disabled={deleting}>
-            {deleting ? "جارٍ الحذف..." : `حذف المحدد (${selectedIds.length})`}
+            حذف المحدد ({selectedIds.length})
           </button>
         )}
       </div>

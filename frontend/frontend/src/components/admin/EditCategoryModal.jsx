@@ -288,9 +288,7 @@ export default function EditCategoryModal({
               onClick={handleUpdate}
               disabled={loading}
             >
-              {loading
-                ? "جارٍ الحفظ..."
-                : "حفظ التغييرات"}
+              حفظ التغييرات
             </button>
 
             <button

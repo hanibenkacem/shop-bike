@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import API from "../../api/axios";
 import { showError, showSuccess } from "../../utils/dialog";
+import { beginBatch } from "../../utils/progress";
 
 /* ── STYLES ── */
 const css = `
@@ -377,6 +378,14 @@ export default function EditProductModal({ open, onClose, product, onSuccess }) 
     e.preventDefault();
     setLoading(true);
 
+    // one progress bar for all the steps below
+    const endBatch = beginBatch({
+      uploads: (newImageFiles.length > 0 ? 1 : 0) + (newVideoFile ? 1 : 0),
+      others:
+        1 + imagesToDelete.length +
+        (!newVideoFile && clearExistingVideo && existingVideoUrl ? 1 : 0),
+    });
+
     try {
       const token = localStorage.getItem("token");
       const headers = { Authorization: `Bearer ${token}` };
@@ -419,6 +428,7 @@ export default function EditProductModal({ open, onClose, product, onSuccess }) 
       showError(err, "تعذر حفظ كل التعديلات");
       onSuccess(); // some steps may already be saved, so refresh the list
     } finally {
+      endBatch();
       setLoading(false);
     }
   };
@@ -665,7 +675,7 @@ export default function EditProductModal({ open, onClose, product, onSuccess }) 
                 className="epm-submit"
                 disabled={loading}
               >
-                {loading ? "جاري الحفظ…" : "حفظ التعديلات"}
+                حفظ التعديلات
               </button>
 
             </form>

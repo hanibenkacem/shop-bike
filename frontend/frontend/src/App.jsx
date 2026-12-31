@@ -1,3 +1,5 @@
+import ProgressBar from "./components/ProgressBar";
+
 import {
   BrowserRouter,
   Routes,
@@ -13,6 +15,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+  <ProgressBar />
 
       <Routes>
 
