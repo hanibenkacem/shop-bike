@@ -52,7 +52,7 @@ const css = `
     position: relative;
     overflow: hidden;
     background: #0d0d0d;
-    aspect-ratio: 3 / 4; /* tall box, because the photos are tall */
+    aspect-ratio: 1 / 1; /* square: a fair middle for tall and wide photos */
     flex-shrink: 0;
   }
 

@@ -273,7 +273,7 @@ const css = `
     border-radius: 18px; overflow: hidden; border: 1px solid var(--pd-border); background: #fff; transition: .25s;
   }
   .pd-rel-card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0,0,0,.1); border-color: var(--pd-orange); }
-  .pd-rel-img { width: 100%; aspect-ratio: 3/4; object-fit: cover; background: #f1f1f3; }
+  .pd-rel-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; object-position: center 35%; background: #f1f1f3; }
   .pd-rel-body { padding: 12px 14px 16px; }
   .pd-rel-title { font-weight: 800; font-size: .98rem; line-height: 1.5; margin: 0 0 6px;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
